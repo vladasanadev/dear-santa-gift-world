@@ -147,7 +147,7 @@ export function createGifts({H,C,base,layer,circle,starPts}) {
   }
   let customEntry=null;
   function custom(data){
-    if(!customEntry){const v=data.variant||0,[w,d,h]=sizes[v%6];customEntry=make({w:w*.8,d:d*.8,h:h*.8,shape:types[v%6],col:palette[v%6],pattern:v});customEntry.hinge=H.popup(null,null,{node:customEntry.node,x:-4,z:10,height:customEntry.h+1,yaw:-.25});H.fold(customEntry.hinge,true);}
+    if(!customEntry){const v=data.variant||0,[w,d,h]=sizes[v%6];customEntry=make({w:w*.8,d:d*.8,h:h*.8,shape:types[v%6],col:palette[v%6],pattern:v});customEntry.hinge=H.popup(null,null,{node:customEntry.node,x:-3,z:6,height:customEntry.h+1,yaw:-.25});H.fold(customEntry.hinge,true);}
     const {note,image='',to='',from='',sharedId=''}=data;Object.assign(customEntry,{note,image,to,from,sharedId,custom:true});return customEntry;
   }
   return {entries,place,small,cargo,update,custom};
