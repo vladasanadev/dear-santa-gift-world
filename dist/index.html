@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Dear Santa — a little gift world</title><meta name="description" content="A Christmas world made of paper. Open a present. Make a very reasonable wish."><meta name="theme-color" content="#25364e"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Ctext y='65' font-size='65'%3E✧%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.js","papercraft/":"./vendor/"}}</script></head><body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4ZM17 8c3 2 3 6 0 8M20 5c5 4 5 10 0 14"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4ZM17 9l6 6M23 9l-6 6"/></symbol>
+<symbol id="i-train" viewBox="0 0 24 24"><path d="M4 5h9v13H4ZM13 10h6v8h-6M16 10V6h3v4M3 18h18M6 21h2M16 21h2M7 8h3v4H7Z"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 2.8 6.2 6.7.8-5 4.6 1.4 6.9-5.9-3.4-5.9 3.4 1.4-6.9-5-4.6 6.7-.8Z"/></symbol>
+<symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M3.5 10.5l4-1-1-4M20.5 13.5l-4 1 1 4M3.5 13.5l4 1-1 4M20.5 10.5l-4-1 1-4"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+<symbol id="i-replay" viewBox="0 0 24 24"><path d="M5 8a8 8 0 1 1-1 7M5 3v6h6"/></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24"><path d="M3 8h18v5H3ZM5 13v8h14v-8M12 8v13M12 8C2 9 4-1 12 8ZM12 8c10 1 8-9 0 0Z"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><path d="M8 8h12v13H8ZM16 8V3H3v13h5"/></symbol></defs></svg>
+<div id="loading" role="status" aria-label="Loading scene"><span aria-hidden="true">✧</span><p class="sr-only">Loading</p><small class="sr-only"></small></div>
+<main id="stage" aria-label="Interactive papercraft Christmas gift world"></main>
+<div class="player-controls" id="controls" aria-label="Playback controls">
+<input id="seek" type="range" min="0" max="42" step="0.05" value="0" aria-label="Playback position" aria-valuetext="0 seconds">
+<div class="control-row"><div class="control-group">
+<button id="motion" aria-label="Pause" title="Pause" aria-pressed="false"><svg><use href="#i-pause"/></svg></button>
+<button id="music" aria-label="Turn music on" title="Music" aria-pressed="false"><svg><use href="#i-mute"/></svg></button>
+<output id="time" aria-hidden="true">0:00</output>
+</div><div class="control-group modes" aria-label="Scene">
+<button id="surprise" aria-label="Open a surprise gift" title="Open a present"><svg><use href="#i-gift"/></svg></button>
+<button data-scene="post" aria-label="Train scene" title="Train" aria-pressed="true"><svg><use href="#i-train"/></svg></button>
+<button data-scene="wish" aria-label="Light the tree" title="Tree" aria-pressed="false"><svg><use href="#i-star"/></svg></button>
+<button data-scene="snow" aria-label="Shake the snow" title="Snow" aria-pressed="false"><svg><use href="#i-snow"/></svg></button>
+</div><div class="control-group">
+<button id="replay" aria-label="Replay unfolding" title="Replay"><svg><use href="#i-replay"/></svg></button>
+<button id="zoom-in" aria-label="Zoom in" title="Zoom in"><svg><use href="#i-plus"/></svg></button>
+<button id="zoom-out" aria-label="Zoom out" title="Zoom out"><svg><use href="#i-minus"/></svg></button>
+<button id="light" aria-label="Switch to daylight" title="Lighting" aria-pressed="true"><svg><use href="#i-sun"/></svg></button>
+<button id="save" aria-label="Save frame" title="Save frame"><svg><use href="#i-camera"/></svg></button>
+<button id="fullscreen" aria-label="Full screen" title="Full screen"><svg><use href="#i-full"/></svg></button>
+</div></div></div>
+<p id="gift-hint">open a present</p>
+<dialog id="gift-note" aria-labelledby="note-title" aria-describedby="note-aside">
+<button id="close-note" aria-label="Close wish" autofocus><svg><use href="#i-close"/></svg></button>
+<p class="note-salutation">dear santa,</p>
+<div id="note-art" aria-hidden="true"></div>
+<h1 id="note-title"></h1><p id="note-aside"></p>
+<div class="note-footer"><span class="note-mark" aria-hidden="true">✧ <span id="note-number"></span></span><button id="another-wish">another?</button><button id="copy-wish" aria-label="Copy this wish" title="Copy wish"><svg class="copy-symbol"><use href="#i-copy"/></svg><span class="copy-check" aria-hidden="true">✓</span></button></div>
+</dialog>
+<p id="status" class="sr-only" role="status" aria-live="polite"></p>
+<script type="module" src="app.js"></script></body></html>
