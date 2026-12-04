@@ -11,3 +11,6 @@ SOUND: On-demand paper rustle and soft three-note celesta on gift opening, indep
 SHARE: Download a clean 1080 × 1350 PNG. Native image sharing when supported; otherwise native URL sharing or copied deep link. No payment links, shopping, accounts or tracking.
 ACCESSIBILITY: Keyboard controls, surprise-gift button, native dialog focus containment, Escape to close, accessible wish text and reduced-motion support.
 QA: Actual object click, drag without opening, zoom/reset, sound context activation with music off, next wish, PNG download, phone card layout, console errors, syntax build, production verification.
+
+CUSTOM GIFTS: + assigns a new wrapped present. A live red postcard preview accompanies a short note, optional recipient/sender names, and a reference image upload. Share links open a recipient invitation, then the saved postcard. Private Blob storage, bounded image uploads and short notes, no public gift gallery.
+REFERENCE IMAGES: Galaxy keyboard, data-driven sweater, retro Mac charger, carpet mousepad, fluffy laptop sleeve and literary clock; extracted from the two user-provided gift videos.

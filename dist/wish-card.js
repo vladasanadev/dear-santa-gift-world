@@ -14,16 +14,20 @@ function grain(){
   for(let i=0;i<im.data.length;i+=4){n=(Math.imul(n,1664525)+1013904223)>>>0;const v=120+(n>>>25);im.data.set([v,v,v,255],i)}g.putImageData(im,0,0);
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);return t;
 }
-function foilMask(lines){
+function foilMask(text,{image='',to='',from=''}={}){
   const c=document.createElement('canvas');c.width=1600;c.height=2000;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,1600,2000);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
-  let size=242;
-  const words=lines.split('\n');
-  do{g.font=`${size}px "Pinyon Script"`;if(words.every(line=>g.measureText(line).width<1230))break;size-=4}while(size>130);
-  const lineHeight=size*1.06,total=(words.length-1)*lineHeight;
-  for(let i=0;i<words.length;i++)g.fillText(words[i],800,1000-total/2+i*lineHeight);
-  // Two small hot-stamped four-point stars. No captions or decorative copy.
-  for(const [x,y,r] of [[800,300,21],[800,1680,13]]){g.beginPath();g.moveTo(x,y-r);g.quadraticCurveTo(x+3,y-3,x+r,y);g.quadraticCurveTo(x+3,y+3,x,y+r);g.quadraticCurveTo(x-3,y+3,x-r,y);g.quadraticCurveTo(x-3,y-3,x,y-r);g.fill()}
+  let size=image?194:242,lines=[];
+  function wrap(){lines=[];g.font=`${size}px "Pinyon Script"`;for(const paragraph of text.split('\n')){let line='';for(const word of paragraph.split(/\s+/)){const next=line?line+' '+word:word;if(line&&g.measureText(next).width>1220){lines.push(line);line=word}else line=next}lines.push(line)}}
+  do{wrap();if(lines.length*size*1.07<(image?560:1040)&&lines.every(line=>g.measureText(line).width<1280))break;size-=4}while(size>80);
+  const lineHeight=size*1.07,total=(lines.length-1)*lineHeight,center=image?1510:1000;
+  g.font=`${size}px "Pinyon Script"`;for(let i=0;i<lines.length;i++)g.fillText(lines[i],800,center-total/2+i*lineHeight,1280);
+  g.font='italic 50px Georgia';if(to)g.fillText('For '+to,800,image?170:250,1200);if(from)g.fillText('With love, '+from,800,1835,1200);
+  for(const [x,y,r] of [[800,to?350:220,18],[800,from?1720:1830,12]]){if(image&&y<500)continue;g.beginPath();g.moveTo(x,y-r);g.quadraticCurveTo(x+3,y-3,x+r,y);g.quadraticCurveTo(x+3,y+3,x,y+r);g.quadraticCurveTo(x-3,y+3,x-r,y);g.quadraticCurveTo(x-3,y-3,x,y-r);g.fill()}
   const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t;
+}
+async function photoTexture(src){
+  const image=new Image();image.src=src;await image.decode();
+  const c=document.createElement('canvas');c.width=1200;c.height=1000;const g=c.getContext('2d');g.fillStyle='#f6efdf';g.fillRect(0,0,1200,1000);const scale=Math.min(1140/image.naturalWidth,940/image.naturalHeight),w=image.naturalWidth*scale,h=image.naturalHeight*scale;g.drawImage(image,(1200-w)/2,(1000-h)/2,w,h);g.strokeStyle='#bc9563';g.lineWidth=4;g.strokeRect(8,8,1184,984);return canvasTexture(c);
 }
 function studioEnvironment(renderer){
   const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d');g.fillStyle='#3c2825';g.fillRect(0,0,1024,512);
@@ -33,8 +37,7 @@ function studioEnvironment(renderer){
 }
 
 // A real extruded, lit Three.js card. The dialog supplies only accessible controls.
-export function createWishCard(){
-  const host=document.getElementById('card-view'),dialog=document.getElementById('gift-note');
+export function createWishCard({host=document.getElementById('card-view'),dialog=document.getElementById('gift-note')}={}){
   const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;renderer.setClearColor(0x000000,0);
   renderer.domElement.setAttribute('aria-hidden','true');host.append(renderer.domElement);
@@ -54,6 +57,7 @@ export function createWishCard(){
   // A low-contrast impressed copy gives the lettering a real foil-stamp shoulder.
   const imprintMaterial=new THREE.MeshBasicMaterial({color:'#3b0310',transparent:true,alphaTest:.06,depthWrite:false,opacity:.55});
   const imprint=new THREE.Mesh(new THREE.PlaneGeometry(W,H),imprintMaterial);imprint.position.set(.009,-.012,DEPTH+.022);root.add(imprint);
+  const photo=new THREE.Mesh(new THREE.PlaneGeometry(3.55,2.96),new THREE.MeshBasicMaterial({color:0xffffff}));photo.position.set(0,.9,DEPTH+.03);photo.visible=false;root.add(photo);
   const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=256;const sg=shadowCanvas.getContext('2d'),grad=sg.createRadialGradient(128,128,10,128,128,128);grad.addColorStop(0,'rgba(15,2,7,.55)');grad.addColorStop(.65,'rgba(15,2,7,.3)');grad.addColorStop(1,'rgba(15,2,7,0)');sg.fillStyle=grad;sg.fillRect(0,0,256,256);
   const shadow=new THREE.Mesh(new THREE.PlaneGeometry(W*1.45,H*1.4),new THREE.MeshBasicMaterial({map:canvasTexture(shadowCanvas),transparent:true,depthWrite:false}));shadow.position.set(.25,-.32,-.8);scene.add(shadow);
   let current='',mask=null,raf=0,started=0,tilt={x:0,y:0},pointer={x:0,y:0},file=null,fileReady=null,revision=0,exporting=false;
@@ -79,11 +83,13 @@ export function createWishCard(){
     root.rotation.copy(rot);root.position.copy(pos);size();renderer.render(scene,camera);exporting=false;
     const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'));if(!blob)throw new Error('Image export unavailable');return new File([blob],'dear-santa.png',{type:'image/png'});
   }
-  async function show(lines){
+  async function show(lines,details={}){
     const rev=++revision;await scriptReady;if(rev!==revision)return;
-    current=lines;file=null;mask?.dispose();mask=foilMask(lines);foilMaterial.alphaMap=mask;imprintMaterial.alphaMap=mask;foilMaterial.needsUpdate=imprintMaterial.needsUpdate=true;
-    pointer.x=pointer.y=tilt.x=tilt.y=0;started=performance.now();size();cancelAnimationFrame(raf);pose(started);renderer.render(scene,camera);raf=requestAnimationFrame(frame);
-    fileReady=exportImage().then(f=>{if(rev===revision)file=f;return f}).catch(error=>{console.warn('Wish image unavailable',error);return null});
+    let texture=null;if(details.image)try{texture=await photoTexture(details.image)}catch{document.getElementById('status').textContent='Reference image could not load.'}
+    if(rev!==revision){texture?.dispose();return}photo.material.map?.dispose();photo.material.map=texture;photo.material.needsUpdate=true;photo.visible=!!texture;
+    current=lines;file=null;mask?.dispose();mask=foilMask(lines,{...details,image:texture?'yes':''});foilMaterial.alphaMap=mask;imprintMaterial.alphaMap=mask;foilMaterial.needsUpdate=imprintMaterial.needsUpdate=true;
+    pointer.x=pointer.y=tilt.x=tilt.y=0;started=performance.now()-(details.editing?850:0);size();cancelAnimationFrame(raf);pose(started);renderer.render(scene,camera);raf=requestAnimationFrame(frame);
+    fileReady=details.editing?null:exportImage().then(f=>{if(rev===revision)file=f;return f}).catch(error=>{console.warn('Wish image unavailable',error);return null});
   }
   function hide(){cancelAnimationFrame(raf);revision++;pointer.x=pointer.y=0}
   async function save(){const f=file||await fileReady;if(!f)throw new Error('Image export unavailable');const url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download='dear-santa-'+current.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}

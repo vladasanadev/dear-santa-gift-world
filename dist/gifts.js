@@ -3,6 +3,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import {makeCard, prismFold} from 'papercraft/lib/paperkit-3d.js';
 import {createWishCard} from './wish-card.js';
 import {createGiftSound} from './gift-sound.js';
+import {installCustomGift} from './custom-gift.js';
 
 // Gift notes are jokes, not payment links or a checkout.
 export const wishes = [
@@ -10,7 +11,7 @@ export const wishes = [
   "A night\nwithout an alarm.",
   "Money,\nbut festive.",
   "Fully funded\ndelusions.",
-  "Cashmere?\nJust cash.",
+  "No cashmere.\nJust cash.",
   "Less cortisol.\nMore cash.",
   "Just send\nme money.",
   "Let me\nrot in peace.",
@@ -37,7 +38,7 @@ export const wishes = [
   "Money for\nsilly things.",
   "A hug.\nAnd twenty euros.",
   "Wrapped\nin cash.",
-  "No emails.\nJust deposits.",
+  "No emails.\nClean inbox.",
   "Just send\nme money.",
   "A tiny\nseaside life.",
   "Fund\nmy nonsense.",
@@ -50,6 +51,14 @@ export const wishes = [
   "Just send\nme money."
 ];
 
+const referenceGifts={
+  3:{note:'Galaxy\nkeyboard.',image:'gift-images/galaxy-keyboard.jpg'},
+  7:{note:'A literary\nclock.',image:'gift-images/literary-clock.jpg'},
+  17:{note:'A data-driven\nChristmas.',image:'gift-images/data-sweater.jpg'},
+  19:{note:'A tiny carpet.\nFor my mouse.',image:'gift-images/carpet-mousepad.jpg'},
+  23:{note:'A fluffy\nlaptop sleeve.',image:'gift-images/fluffy-laptop-sleeve.jpg'},
+  33:{note:'A retro\nMac charger.',image:'gift-images/retro-charger.jpg'}
+};
 const types = ['square', 'tall', 'round', 'wide', 'hexagon', 'stack'];
 const sizes = [[5.8,4.8,4.2],[3.1,3.1,7.6],[5.9,5.9,3.6],[7,3.8,2.5],[4.8,4.8,5.2],[5.6,4.5,3.1]];
 export function createGifts({H,C,base,layer,circle,starPts}) {
@@ -110,7 +119,7 @@ export function createGifts({H,C,base,layer,circle,starPts}) {
     const originalFollow=node.userData.follow;
     node.userData.follow=p=>{originalFollow(p);for(const part of entry.parts){if(part!==built)part.follow(p);part.lid.rotation.x+=entry.open*1.65*(p>.9?1:0);}};
     node.traverse(o=>{if(o.isMesh)o.userData.giftId=id});
-    node.name=`Gift ${id+1}: ${shape}`;entries.push(entry);return entry;
+    Object.assign(entry,referenceGifts[id]||{});node.name=`Gift ${id+1}: ${shape}`;entries.push(entry);return entry;
   }
   function place(x,z,s=1,col,hero=false) {
     const i=entries.length,shape=types[i%types.length],[w,d,h]=sizes[i%6];
@@ -136,7 +145,12 @@ export function createGifts({H,C,base,layer,circle,starPts}) {
       }
     }
   }
-  return {entries,place,small,cargo,update};
+  let customEntry=null;
+  function custom(data){
+    if(!customEntry){const v=data.variant||0,[w,d,h]=sizes[v%6];customEntry=make({w:w*.8,d:d*.8,h:h*.8,shape:types[v%6],col:palette[v%6],pattern:v});customEntry.hinge=H.popup(null,null,{node:customEntry.node,x:-4,z:10,height:customEntry.h+1,yaw:-.25});H.fold(customEntry.hinge,true);}
+    const {note,image='',to='',from='',sharedId=''}=data;Object.assign(customEntry,{note,image,to,from,sharedId,custom:true});return customEntry;
+  }
+  return {entries,place,small,cargo,update,custom};
 }
 
 export function installGiftInteractions({H,gifts,onOpen,onClose,isPaused}) {
@@ -154,7 +168,7 @@ export function installGiftInteractions({H,gifts,onOpen,onClose,isPaused}) {
     if(!silent)sound.play(id);
     if(first){restoreFocus=document.activeElement;onOpen();dialog.showModal()}
     if(!card)card=createWishCard();
-    card.show(entry.note).catch(error=>{console.error(error);document.getElementById('status').textContent='Could not render the wish card.'});
+    card.show(entry.note,entry).catch(error=>{console.error(error);document.getElementById('status').textContent='Could not render the wish card.'});
     if(reduced||isPaused()){entry.open=1;gifts.update(0,0,active,hovered,true);window.__papercraft.step(0)}
   }
   function close(){if(dialog.open)dialog.close()}
@@ -167,8 +181,8 @@ export function installGiftInteractions({H,gifts,onOpen,onClose,isPaused}) {
   document.getElementById('another-wish').addEventListener('click',()=>select((active+1)%gifts.entries.length));
   document.getElementById('save-wish').addEventListener('click',async()=>{try{await card?.save();document.getElementById('status').textContent='Wish image saved'}catch{document.getElementById('status').textContent='Could not save this wish. Try a screenshot.'}});
   document.getElementById('share-wish').addEventListener('click',async()=>{
-    const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('wish',String(active));
-    try{const result=await card?.share(url.href);if(result==='copied'){const b=document.getElementById('share-wish');b.setAttribute('aria-label','Wish link copied');setTimeout(()=>b.setAttribute('aria-label','Share this wish'),2200)}}catch(error){if(error.name!=='AbortError')document.getElementById('status').textContent='Use the download button to save your wish.'}
+    const url=new URL(location.href);url.search='';url.hash='';const entry=gifts.entries[active];if(entry.sharedId)url.searchParams.set('gift',entry.sharedId);else url.searchParams.set('wish',String(active));
+    try{if(entry.sharedId){if(navigator.share)await navigator.share({title:'A gift for you',url:url.href});else{await navigator.clipboard.writeText(url.href);document.getElementById('status').textContent='Gift link copied'}return;}const result=await card?.share(url.href);if(result==='copied'){const b=document.getElementById('share-wish');b.setAttribute('aria-label','Wish link copied');setTimeout(()=>b.setAttribute('aria-label','Share this wish'),2200)}}catch(error){if(error.name!=='AbortError')document.getElementById('status').textContent='Use the download button to save your wish.'}
   });
   function pick(e){
     const b=canvas.getBoundingClientRect();pointer.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);
@@ -185,5 +199,7 @@ export function installGiftInteractions({H,gifts,onOpen,onClose,isPaused}) {
   document.getElementById('surprise').addEventListener('click',()=>{
     const available=gifts.entries.filter(g=>(g.hinge?.p??1)>.9&&!g.seen);const group=available.length?available:gifts.entries;select(group[0].id);
   });
-  return {get active(){return active},get hovered(){return hovered},get isOpen(){return dialog.open},reduced,close,select};
+  let previewCard=null;
+  const custom=installCustomGift({gifts,select,closeCard:close,sound,onAssign:entry=>{active=entry.id;hint.classList.add('gone')},showPreview:(text,data)=>{if(!previewCard)previewCard=createWishCard({host:document.getElementById('maker-preview'),dialog:document.getElementById('gift-maker')});previewCard.show(text,{...data,editing:true}).catch(console.error)},stopPreview:()=>{previewCard?.hide();active=-1}});
+  return {get active(){return active},get hovered(){return hovered},get isOpen(){return dialog.open||custom.isOpen},reduced,close,select,loadCustom:custom.load};
 }

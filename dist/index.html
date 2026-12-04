@@ -19,7 +19,7 @@
 <button id="sound" aria-label="Mute gift sounds" title="Gift sounds" aria-pressed="true"><svg><use href="#i-sound"/></svg></button>
 <button id="music" aria-label="Turn music on" title="Music" aria-pressed="false"><svg><use href="#i-music"/></svg></button>
 </nav>
-<div class="gift-control world-ui"><button id="surprise" aria-label="Open a surprise gift" title="Surprise me"><svg><use href="#i-gift"/></svg></button><p id="gift-hint">open a present</p></div>
+<div class="gift-control world-ui"><button id="create-gift" aria-label="Create your own gift" title="Create a gift"><svg><use href="#i-plus"/></svg></button><button id="surprise" aria-label="Open a surprise gift" title="Surprise me"><svg><use href="#i-gift"/></svg></button><p id="gift-hint">open a present</p></div>
 <nav class="world-controls world-ui" aria-label="Explore the world">
 <button id="zoom-out" aria-label="Zoom out" title="Zoom out"><svg><use href="#i-minus"/></svg></button>
 <button id="zoom-in" aria-label="Zoom in" title="Zoom in"><svg><use href="#i-plus"/></svg></button>
@@ -35,5 +35,22 @@
 <button id="share-wish" aria-label="Share this wish" title="Share"><svg><use href="#i-share"/></svg></button>
 </div>
 </dialog>
+<dialog id="gift-maker" aria-labelledby="maker-title">
+<button id="close-maker" aria-label="Close gift editor" title="Close"><svg><use href="#i-close"/></svg></button>
+<div class="maker-layout">
+<div id="maker-preview" aria-label="Live preview of your red gift postcard"></div>
+<form id="gift-form">
+<h2 id="maker-title">Your little gift</h2>
+<div class="names"><label>To<input id="gift-to" maxlength="28" placeholder="Someone special" autocomplete="off"></label><label>From<input id="gift-from" maxlength="28" placeholder="You" autocomplete="off"></label></div>
+<label class="note-label" for="gift-message">Your note</label><textarea id="gift-message" maxlength="120" rows="3" placeholder="Something you wish for…" required></textarea><small id="gift-count">0/120</small>
+<input id="gift-image" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<div class="image-controls"><button type="button" id="choose-image"><svg><use href="#i-plus"/></svg><span id="image-label">Add reference image</span></button><button type="button" id="remove-image" hidden aria-label="Remove reference image"><svg><use href="#i-close"/></svg></button></div>
+<button id="seal-gift" type="submit">Wrap &amp; create link <span aria-hidden="true">↗</span></button>
+<p class="link-note">Anyone with the link can open it.</p>
+<div id="gift-result" hidden><label class="sr-only" for="gift-link">Your gift link</label><input id="gift-link" readonly><div class="result-actions"><button type="button" id="copy-gift-link">Copy link</button><button type="button" id="send-gift-link">Send</button><button type="button" id="open-created-gift">Open gift</button></div></div>
+<p id="maker-status" role="status" aria-live="polite"></p>
+</form></div>
+</dialog>
+<div id="received-gift" hidden><button id="open-received-gift">A gift for you</button></div><p id="world-message" role="status" hidden></p>
 <p id="status" class="sr-only" role="status" aria-live="polite"></p>
 <script type="module" src="app.js"></script></body></html>

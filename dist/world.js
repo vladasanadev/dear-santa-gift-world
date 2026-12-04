@@ -120,5 +120,6 @@ if(reduced){window.__papercraft.step(3);gifts.update(3,0,-1,-1,true)}
 document.body.dataset.ready='true';$('loading').classList.add('done');
 const params=new URLSearchParams(location.search),wishId=params.get('wish');
 if(wishId!==null&&/^\d+$/.test(wishId)&&Number(wishId)<gifts.entries.length){window.__papercraft.step(3);if(!reduced)window.__papercraft.resume();giftUI.select(Number(wishId),true)}
+if(params.get('gift'))giftUI.loadCustom(params.get('gift'));
 window.__christmas={worldPieces:H.hinges.length,giftCount:gifts.entries.length,interactive:true};
 }
