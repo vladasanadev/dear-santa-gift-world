@@ -1,51 +1,53 @@
 import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import {makeCard, prismFold} from 'papercraft/lib/paperkit-3d.js';
+import {createWishCard} from './wish-card.js';
+import {createGiftSound} from './gift-sound.js';
 
 // Gift notes are jokes, not payment links or a checkout.
 export const wishes = [
-  ['just send me money.', 'wrapping is optional.', 'money'],
-  ['a nap with no alarm.', 'and absolutely no follow-up questions.', 'moon'],
-  ['money, but festive.', 'a little ho ho ho in my bank account.', 'money'],
-  ['one tiny holiday.', 'with a very untiny budget.', 'star'],
-  ['cashmere? no. cash.', 'you were so close.', 'money'],
-  ['a slow morning.', 'coffee. croissant. no responsibilities.', 'coffee'],
-  ['just send me money.', 'yes, this is a different box.', 'money'],
-  ['a very good book.', 'and someone to cancel my plans.', 'book'],
-  ['financially merry.', 'emotionally? we’ll see.', 'money'],
-  ['a cat who pays rent.', 'or at least respects my plants.', 'cat'],
-  ['a little spending money.', '“little” is open to interpretation.', 'money'],
-  ['a ticket somewhere warm.', 'my personality needs sunlight.', 'sun'],
-  ['money in a cute envelope.', 'the envelope is negotiable.', 'money'],
-  ['eight hours of sleep.', 'the luxury collection.', 'moon'],
-  ['just send me money.', 'santa understands liquidity.', 'money'],
-  ['a really good coffee.', 'ideally in another country.', 'coffee'],
-  ['one million, please.', 'i’m being so brave about asking.', 'money'],
-  ['soft socks. big plans.', 'mostly to stay on the sofa.', 'star'],
-  ['a bank transfer.', 'the most practical stocking filler.', 'money'],
-  ['a tiny cabin weekend.', 'with a fireplace and zero signal.', 'moon'],
-  ['surprise me with money.', 'i promise to act surprised.', 'money'],
-  ['flowers for no reason.', 'being adorable is reason enough.', 'flower'],
-  ['cash. in this economy.', 'i have been moderately good.', 'money'],
-  ['a pottery class.', 'let me make one extremely wonky mug.', 'coffee'],
-  ['just send me money.', 'the big box was a distraction.', 'money'],
-  ['a dinner i didn’t cook.', 'or plan. or clean up after.', 'star'],
-  ['a paid invoice.', 'my favourite christmas carol.', 'money'],
-  ['a full camera roll.', 'of places i haven’t been yet.', 'sun'],
-  ['money for silly things.', 'the serious things have had enough.', 'money'],
-  ['a warm hug.', 'and maybe twenty euros.', 'heart'],
-  ['a sweater made of cash.', 'we can skip the sweater part.', 'money'],
-  ['a day with no notifications.', 'except “payment received”.', 'moon'],
-  ['just send me money.', 'this wish has excellent replay value.', 'money'],
-  ['a little seaside life.', 'i can start with a weekend.', 'sun'],
-  ['a fully funded delusion.', 'thank you for believing in me.', 'money'],
-  ['a very silly adventure.', 'with my favourite people.', 'star'],
-  ['money. again.', 'consistency is a virtue.', 'money'],
-  ['a fresh notebook.', 'for my 47 new personalities.', 'book'],
-  ['a financial plot twist.', 'the nice kind, please.', 'money'],
-  ['a christmas miracle.', 'preferably a direct deposit.', 'money'],
-  ['a dessert of my own.', '“just one bite” is not in the contract.', 'heart'],
-  ['just send me money.', 'love, your easiest person to shop for.', 'money'],
+  "Just send\nme money.",
+  "A night\nwithout an alarm.",
+  "Money,\nbut festive.",
+  "Fully funded\ndelusions.",
+  "Cashmere?\nJust cash.",
+  "Less cortisol.\nMore cash.",
+  "Just send\nme money.",
+  "Let me\nrot in peace.",
+  "Financially\nunbothered.",
+  "A cat\nwho pays rent.",
+  "An obscene\namount of money.",
+  "One-way\nto somewhere warm.",
+  "Cash is\nmy love language.",
+  "Eight hours.\nUninterrupted.",
+  "Dear Santa,\nwire transfer.",
+  "No thoughts.\nJust croissants.",
+  "One million.\nRespectfully.",
+  "Spoiled.\nNot stressed.",
+  "Rent.\nRomantically.",
+  "Do not\ndisturb.",
+  "Surprise me\nwith money.",
+  "A soft life.\nHard cash.",
+  "Cash.\nIn this economy.",
+  "Delulu,\nbut solvent.",
+  "Just send\nme money.",
+  "Cancel\nmy plans.",
+  "Paid.\nIn full.",
+  "Main character.\nPaid vacation.",
+  "Money for\nsilly things.",
+  "A hug.\nAnd twenty euros.",
+  "Wrapped\nin cash.",
+  "No emails.\nJust deposits.",
+  "Just send\nme money.",
+  "A tiny\nseaside life.",
+  "Fund\nmy nonsense.",
+  "An expensive\nlittle life.",
+  "Money.\nAgain.",
+  "Peace, love,\nand direct deposit.",
+  "A financial\nplot twist.",
+  "Santa,\nbe serious.",
+  "Emotionally\non holiday.",
+  "Just send\nme money."
 ];
 
 const types = ['square', 'tall', 'round', 'wide', 'hexagon', 'stack'];
@@ -137,61 +139,51 @@ export function createGifts({H,C,base,layer,circle,starPts}) {
   return {entries,place,small,cargo,update};
 }
 
-const drawings={
- money:'<rect x="13" y="27" width="74" height="44" rx="2"/><path d="M18 38c7 0 9-3 9-7h46c0 5 4 7 9 7v22c-6 0-9 3-9 7H27c0-5-4-7-9-7Z"/><ellipse cx="50" cy="49" rx="13" ry="16"/><path d="M55 41c-12-5-16 7-5 8s8 11-5 7M50 36v25M31 49h3M66 49h3"/>',
- moon:'<path d="M65 20a30 30 0 1 0 17 47A30 30 0 0 1 65 20Z"/><path d="m77 25 2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM27 18v8M23 22h8"/>',
- coffee:'<path d="M23 38h47v20a21 21 0 0 1-42 0ZM70 41h7c16 0 14 19-7 19M20 83h60M37 29c-10-10 9-12 0-22M54 29c-10-10 9-12 0-22"/>',
- book:'<path d="M17 22c15-5 24-2 33 5 9-7 18-10 33-5v57c-15-5-24-2-33 5-9-7-18-10-33-5ZM50 27v57M27 36l13 3M27 47l13 3M60 39l13-3M60 50l13-3"/>',
- cat:'<path d="m25 43-2-24 23 15h9l22-15-2 24c22 52-72 52-50 0ZM37 51h1M62 51h1M46 62l4 4 4-4M50 66v7M12 59l20 3M68 62l20-3M12 69h20M68 69h20"/>',
- sun:'<circle cx="50" cy="50" r="20"/><path d="M50 9v11M50 80v11M9 50h11M80 50h11M21 21l8 8M71 71l8 8M21 79l8-8M71 29l8-8"/>',
- flower:'<path d="M50 91V48M50 75c-22 0-22-15-22-15s22-1 22 15ZM50 83c23 0 23-17 23-17s-23 0-23 17Z"/><path d="M50 39C16 3 4 53 39 51c-24 31 22 39 18 7 33 20 42-23 11-21 8-32-31-32-18 2Z"/><circle cx="50" cy="43" r="8"/>',
- heart:'<path d="M50 79C-4 46 16 8 50 33 84 8 104 46 50 79Z"/><path d="m76 16 2-7M85 23l7-3M19 20l-7-4"/>',
- star:'<path d="m50 12 11 26 29 3-22 19 6 29-24-15-25 15 7-29-22-19 29-3Z"/><path d="M16 12v9M12 17h9M84 78v10M79 83h10"/>',
-};
-export function installGiftInteractions({H,gifts,onOpen,onClose,onChime,isPaused}) {
+export function installGiftInteractions({H,gifts,onOpen,onClose,isPaused}) {
   const canvas=H.renderer.domElement,dialog=document.getElementById('gift-note'),hint=document.getElementById('gift-hint');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
-  let active=-1,hovered=-1,down=null,restoreFocus=null,copyTimer;
-  const art=document.getElementById('note-art'),title=document.getElementById('note-title'),aside=document.getElementById('note-aside');
-  function select(id){
+  const sound=createGiftSound(document.getElementById('sound'));
+  const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),touches=new Set();
+  let active=-1,hovered=-1,down=null,restoreFocus=null,card=null,multi=false;
+  const title=document.getElementById('note-title');
+  function select(id,silent=false){
     const entry=gifts.entries[id];if(!entry)return;
     const first=!dialog.open;active=id;entry.seen=true;
-    const [a,b,kind]=entry.note;title.textContent=a;aside.textContent=b;
-    art.innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">${drawings[kind]||drawings.star}</svg>`;
-    dialog.dataset.kind=kind;dialog.dataset.gift=String(id);document.getElementById('note-number').textContent=String(id+1).padStart(2,'0');
-    document.getElementById('copy-wish').setAttribute('aria-label','Copy this wish');
-    document.getElementById('copy-wish').classList.remove('copied');
+    title.textContent=entry.note.replaceAll('\n',' ');dialog.dataset.gift=String(id);
     hint.classList.add('gone');document.body.classList.add('reading-wish');
-    if(first){restoreFocus=document.activeElement;onOpen();dialog.showModal()}onChime();
+    if(!silent)sound.play(id);
+    if(first){restoreFocus=document.activeElement;onOpen();dialog.showModal()}
+    if(!card)card=createWishCard();
+    card.show(entry.note).catch(error=>{console.error(error);document.getElementById('status').textContent='Could not render the wish card.'});
     if(reduced||isPaused()){entry.open=1;gifts.update(0,0,active,hovered,true);window.__papercraft.step(0)}
   }
   function close(){if(dialog.open)dialog.close()}
-  dialog.addEventListener('close',()=>{active=-1;document.body.classList.remove('reading-wish');onClose();if(reduced||isPaused()){gifts.update(0,0,-1,-1,true);window.__papercraft.step(0)}if(restoreFocus instanceof HTMLElement)restoreFocus.focus({preventScroll:true})});
+  dialog.addEventListener('close',()=>{
+    sound.play(active,true);card?.hide();active=-1;document.body.classList.remove('reading-wish');onClose();
+    if(reduced||isPaused()){gifts.update(0,0,-1,-1,true);window.__papercraft.step(0)}
+    if(restoreFocus instanceof HTMLElement)restoreFocus.focus({preventScroll:true});
+  });
   document.getElementById('close-note').addEventListener('click',close);
-  dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
   document.getElementById('another-wish').addEventListener('click',()=>select((active+1)%gifts.entries.length));
-  document.getElementById('copy-wish').addEventListener('click',async()=>{
-    const entry=gifts.entries[active];if(!entry)return;
-    try{await navigator.clipboard.writeText(`dear santa,\n${entry.note[0]}\n${entry.note[1]}`);document.getElementById('copy-wish').classList.add('copied');document.getElementById('copy-wish').setAttribute('aria-label','Wish copied');document.getElementById('status').textContent='Wish copied';clearTimeout(copyTimer);copyTimer=setTimeout(()=>document.getElementById('copy-wish').classList.remove('copied'),1800)}
-    catch{document.getElementById('status').textContent='Select the note text to copy it.'}
+  document.getElementById('save-wish').addEventListener('click',async()=>{try{await card?.save();document.getElementById('status').textContent='Wish image saved'}catch{document.getElementById('status').textContent='Could not save this wish. Try a screenshot.'}});
+  document.getElementById('share-wish').addEventListener('click',async()=>{
+    const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('wish',String(active));
+    try{const result=await card?.share(url.href);if(result==='copied'){const b=document.getElementById('share-wish');b.setAttribute('aria-label','Wish link copied');setTimeout(()=>b.setAttribute('aria-label','Share this wish'),2200)}}catch(error){if(error.name!=='AbortError')document.getElementById('status').textContent='Use the download button to save your wish.'}
   });
   function pick(e){
     const b=canvas.getBoundingClientRect();pointer.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);
     H.scene.updateMatrixWorld(true);ray.setFromCamera(pointer,H.camera);
     for(const hit of ray.intersectObjects(gifts.entries.map(g=>g.node),true)){
-      const id=hit.object.userData.giftId,entry=gifts.entries[id];
-      if(entry&&(entry.hinge?.p??1)>.85)return id;
+      const id=hit.object.userData.giftId,entry=gifts.entries[id];if(entry&&(entry.hinge?.p??1)>.85)return id;
     }return -1;
   }
-  canvas.addEventListener('pointermove',e=>{if(dialog.open)return;hovered=pick(e);canvas.style.cursor=hovered>=0?'pointer':'grab'});
-  canvas.addEventListener('pointerleave',()=>{hovered=-1;canvas.style.cursor='grab'});
-  canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,id:pick(e),pointer:e.pointerId}});
-  canvas.addEventListener('pointercancel',()=>{down=null});
-  canvas.addEventListener('pointerup',e=>{const start=down;down=null;if(dialog.open||!start||start.pointer!==e.pointerId||Math.hypot(e.clientX-start.x,e.clientY-start.y)>8)return;const id=pick(e);if(id>=0&&id===start.id)select(id)});
+  canvas.addEventListener('pointermove',e=>{if(dialog.open)return;hovered=pick(e);if(!touches.size)canvas.style.cursor=hovered>=0?'pointer':'grab'});
+  canvas.addEventListener('pointerleave',()=>{hovered=-1});
+  canvas.addEventListener('pointerdown',e=>{touches.add(e.pointerId);if(touches.size>1){multi=true;down=null;return}multi=false;down={x:e.clientX,y:e.clientY,id:pick(e),pointer:e.pointerId,button:e.button}});
+  canvas.addEventListener('pointercancel',e=>{touches.delete(e.pointerId);down=null});
+  canvas.addEventListener('pointerup',e=>{touches.delete(e.pointerId);const start=down;down=null;if(dialog.open||multi||touches.size||!start||start.button!==0||start.pointer!==e.pointerId||Math.hypot(e.clientX-start.x,e.clientY-start.y)>8)return;const id=pick(e);if(id>=0&&id===start.id)select(id)});
   document.getElementById('surprise').addEventListener('click',()=>{
-    const available=gifts.entries.filter(g=>(g.hinge?.p??1)>.9&&!g.seen);
-    const group=available.length?available:gifts.entries;select(group[0].id);
+    const available=gifts.entries.filter(g=>(g.hinge?.p??1)>.9&&!g.seen);const group=available.length?available:gifts.entries;select(group[0].id);
   });
-  return {get active(){return active},get hovered(){return hovered},get isOpen(){return dialog.open},reduced,close,reset(){close();hovered=-1;for(const g of gifts.entries){g.open=0;g.hover=0;g.node.userData.follow(0)}}};
+  return {get active(){return active},get hovered(){return hovered},get isOpen(){return dialog.open},reduced,close,select};
 }

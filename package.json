@@ -1,1 +1,10 @@
-{"name":"dear-santa-gift-world","private":true,"type":"module","scripts":{"check":"node --check dist/app.js && node --check dist/world.js && node --check dist/journey.js && node --check dist/gifts.js","build":"npm run check","dev":"python3 -m http.server 8766 --bind 127.0.0.1 --directory dist"}}
+{
+  "name": "dear-santa-gift-world",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check dist/app.js && node --check dist/world.js && node --check dist/journey.js && node --check dist/gifts.js && node --check dist/wish-card.js && node --check dist/gift-sound.js && node --check dist/world-controls.js",
+    "build": "npm run check",
+    "dev": "python3 -m http.server 8766 --bind 127.0.0.1 --directory dist"
+  }
+}

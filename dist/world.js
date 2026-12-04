@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import {makeCard,boxFold,prismFold,layeredCard} from 'papercraft/lib/paperkit-3d.js';
 import {FeltPianoPlayer,renderScoreOffline} from 'papercraft/lib/paper-music.js';
-import {DURATION,LAP,route,routeLength,trainPose,cameraPose,revealTime,nearestRoute,smooth} from './journey.js';
-import {checkContinuity} from 'papercraft/lib/paper-motion.js';
+import {LAP,routeLength,trainPose,nearestRoute} from './journey.js';
 import {createLife} from 'papercraft/lib/paper-life.js';
 import {createGifts,installGiftInteractions} from './gifts.js';
+import {installWorldControls} from './world-controls.js';
 export async function build({H,C,rnd,layer,base,circle,starPts,treePts,pinePaint}){
 const pi=Math.PI,$=id=>document.getElementById(id),rect=P2.shape.rect;
-let seed=170,mode='post',night=true,paused=false,now=0,activeUntil=-1,wishAt=-100,shakeAt=-100,deliverAt=-100,recipient='Someone wonderful',wish='A little more wonder',angle=1.5,lightMix=1;
-let journey=true,zoom=1,zoomGoal=1;
+let seed=170,night=true,now=0,wishAt=-100,shakeAt=-100,angle=1.5,lightMix=1;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const allWheels=[],parcels=[],ornaments=[],chimneys=[],giftSites=[],evergreens=[];
 const opts=()=>({paper:H.paper,thickness:.065,edgeWidth:.06,pxPerUnit:42,seed:seed++});
 function card(pts,paint){return makeCard(pts,{...opts(),paint})}
@@ -64,9 +64,7 @@ const life=createLife({scene:H.scene,camera:H.camera,heroHeight:3.6,seed:74,wind
 life.fallers({count:130,cut:'flake',colors:[C.cream,'#e4edf1'],size:[.035,.085],fall:[.15,.30],wind:.07,sway:.12,tumble:.45,land:4});
 life.puffs({at:chimneys,perEmitter:2,cut:'curl',life:4.8,rise:.19,size:[.12,.23],drift:.055,wobble:.012,colors:['#efecdd','#e0e5e5'],night:1});
 const flurry=new THREE.Group();H.scene.add(flurry);const flakes=[];const flakeGeometry=new THREE.ShapeGeometry(new THREE.Shape(starPts(.18).map(([x,y])=>new THREE.Vector2(x,y)))),flakeMaterial=new THREE.MeshLambertMaterial({color:'#f5f0e1',side:THREE.DoubleSide,emissive:'#b9c6d2',emissiveIntensity:.38});for(let i=0;i<130;i++){let mesh=new THREE.Mesh(flakeGeometry,flakeMaterial);mesh.scale.setScalar(.8+(i%3)*.22);flurry.add(mesh);flakes.push({mesh,x:(rnd()-.5)*38,z:(rnd()-.5)*22-2,y:2+rnd()*16,phase:rnd()*pi*2})}flurry.visible=false;
-const cams={post:[0,3.8,-9,185,12],wish:[0,4,-1,67,5],snow:[0,2,-3,125,-5]};
-let cameraGoal=cams.post.slice(),cameraState=cameraGoal.slice(),musicOn=false,seeking=false,hideTimer=0;
-let giftCamera=null,giftCameraMix=0,resumePause=false;let giftUI; 
+let musicOn=false,giftUI;
 const evening={key:'#c9daf4',ki:1.8,fill:'#91acd5',fi:.77,sky:'#7896c6',skyG:'#3f536e',si:.66,leak:'#455e8c',glow:1.9,lamp:4.5,post:{tint:[.97,.99,1.04],haze:'#526e93',hazeAmount:.22,exposure:.88,saturation:1.12,vignette:.12,vignetteColor:'#172e4b',shadowTint:'#263e65'}};
 const score={bpm:80,gain:.38,wet:.28,dry:.8,reverbDuration:2.6,seed:202612,chordVel:.10,bassVel:.16,melodyVel:.19,bars:[
 {beats:4,chord:[48,55,64],melody:[[.5,67],[2,64],[3,62,.14]]},
@@ -98,55 +96,29 @@ const starHalo=luminous(glowTexture,6,.7),starGlint=luminous(glintTexture,3.6,.8
 const starLight=new THREE.PointLight('#ffcf77',6,11,2);starLight.position.copy(star.position);tree.pivot.add(starLight);
 const lightDots=ornaments.map((o,i)=>{const sp=luminous(glowTexture,.95,.6);o.pivot.add(sp);sp.position.z=.10;return sp});
 const dust=[];for(let i=0;i<22;i++){const sp=luminous(i%5?glowTexture:glintTexture,i%5?.32:.55,.3);H.scene.add(sp);dust.push(sp)}
-function controlsWake(){clearTimeout(hideTimer);$('controls').classList.remove('idle');if(!paused&&!matchMedia('(pointer:coarse)').matches)hideTimer=setTimeout(()=>{if(!$('controls').matches(':hover')&&!$('controls').contains(document.activeElement))$('controls').classList.add('idle')},2300)}
-function setNight(value){night=value;$('light').setAttribute('aria-label',night?'Switch to daylight':'Switch to evening');$('light').title=night?'Daylight':'Evening';$('light').setAttribute('aria-pressed',String(night));if(paused){lightMix=+night;H.mixMood('day',evening,lightMix);window.__papercraft.step(0)}}
-function setPaused(value){paused=value;icon('motion',paused?'play':'pause');$('motion').setAttribute('aria-label',paused?'Play':'Pause');$('motion').title=paused?'Play':'Pause';$('motion').setAttribute('aria-pressed',String(paused));if(paused){window.__papercraft.step(0);if(musicOn)music.setMuted(true)}else{window.__papercraft.resume();if(musicOn)music.setMuted(false)}controlsWake()}
-function showScene(which,trigger=true){mode=which;if(trigger){journey=which==='post';zoom=zoomGoal=1;if(journey)window.__papercraft.restart();else if(now<34){window.__papercraft.restart();window.__papercraft.step(34)}}cameraGoal=cams[mode].slice();document.querySelectorAll('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scene===mode)));history.replaceState(null,'','#'+mode);if(trigger){if(paused)setPaused(false);if(mode==='wish'){wishAt=now;setNight(true);if(musicOn)music.chime([60,64,67,72],{vel:.07,step:.18})}if(mode==='snow'){shakeAt=now;if(musicOn)music.chime([67,64,60],{vel:.05,step:.2})}if(mode==='post'){deliverAt=now;activeUntil=now+5}}else if(paused){cameraState=cameraGoal.slice();window.__papercraft.step(0)}controlsWake()}
-$('motion').addEventListener('click',()=>setPaused(!paused));
-$('music').addEventListener('click',async()=>{musicOn=!musicOn;$('music').setAttribute('aria-pressed',String(musicOn));$('music').setAttribute('aria-label',musicOn?'Turn music off':'Turn music on');icon('music',musicOn?'sound':'mute');try{if(musicOn){music.unlock();if(paused)setPaused(false);music.setMuted(false);await music.start();$('status').textContent='Music on';$('music').dataset.playing=String(music.running&&music.ctx.state==='running')}else{music.stop();$('status').textContent='Music off';$('music').dataset.playing='false'}}catch(e){musicOn=false;music.stop();icon('music','mute');$('music').setAttribute('aria-pressed','false');$('music').setAttribute('aria-label','Turn music on');$('status').textContent='Audio is unavailable in this browser';console.error(e)}});
-$('light').addEventListener('click',()=>setNight(!night));
-document.querySelectorAll('[data-scene]').forEach(b=>b.addEventListener('click',()=>showScene(b.dataset.scene)));
-$('replay').addEventListener('click',()=>showScene('post')); 
-$('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('status').textContent='Use your browser’s full screen control.'}});
-document.addEventListener('fullscreenchange',()=>{$('fullscreen').setAttribute('aria-label',document.fullscreenElement?'Exit full screen':'Full screen')});
-$('seek').addEventListener('pointerdown',()=>{seeking=true});
-$('seek').addEventListener('input',()=>{const at=Number($('seek').value),wasPaused=paused;window.__papercraft.restart();window.__papercraft.step(at);if(!wasPaused)window.__papercraft.resume();$('seek').setAttribute('aria-valuetext',Math.round(at)+' seconds');controlsWake()});
-$('seek').addEventListener('change',()=>{seeking=false});
-window.addEventListener('pointermove',controlsWake,{passive:true});window.addEventListener('pointerdown',controlsWake,{passive:true});
-window.addEventListener('keydown',e=>{controlsWake();if(giftUI?.isOpen||e.target instanceof HTMLInputElement||e.target instanceof HTMLButtonElement)return;if(e.code==='Space'){e.preventDefault();setPaused(!paused)}if(e.code==='KeyM')$('music').click();if(e.code==='KeyR')$('replay').click()});
-document.addEventListener('visibilitychange',()=>{if(musicOn)music.setMuted(document.hidden||paused)});
+$('music').addEventListener('click',async()=>{
+ musicOn=!musicOn;$('music').setAttribute('aria-pressed',String(musicOn));$('music').setAttribute('aria-label',musicOn?'Turn music off':'Turn music on');
+ try{if(musicOn){music.unlock();await music.start()}else music.stop()}catch{musicOn=false;$('music').setAttribute('aria-pressed','false');$('status').textContent='Music is unavailable in this browser'}
+});
+document.addEventListener('visibilitychange',()=>{if(musicOn)music.setMuted(document.hidden)});
 H.onStep((t,dt)=>{now=t;gifts.update(t,dt,giftUI?.active??-1,giftUI?.hovered??-1,giftUI?.reduced);life.update(dt,H.target);lightMix+=(+night-lightMix)*(1-Math.exp(-dt*2));H.mixMood('day',evening,lightMix);angle=t*pi*2/LAP;
 train.forEach((node,i)=>{const p=trainPose(t,i*3.95);node.position.set(...p.pos);node.rotation.y=p.yaw;node.rotation.z=Math.sin(t*3+i)*.008;node.visible=true});for(const w of allWheels)w.rotation.z=-t*routeLength/LAP/.46;
 const wa=t-wishAt;for(let i=0;i<ornaments.length;i++){const o=ornaments[i];o.pivot.rotation.y=-.05+Math.sin(t*.7+i)*.12;o.pivot.rotation.z=Math.sin(t*.8+i)*.035;const lit=wishAt<0||wa>i*.12;glow(o.node,lit?(night?2.3:1.2):.15);lightDots[i].material.opacity=lit?(night?.65:.3)*(.8+.2*Math.sin(t*1.3+i)):.01;o.pivot.visible=tree.p>.25}
 const starLit=wishAt<0||wa>3;star.visible=tree.p>.25;star.rotation.y=Math.sin(t*.35)*.15;glow(star,starLit?3.7:.6);starHalo.visible=starGlint.visible=star.visible&&starLit;starHalo.material.opacity=(night?.7:.32)*(.9+.1*Math.sin(t*.8));starGlint.material.opacity=.55+.3*Math.pow(Math.max(0,Math.sin(t*1.1)),6);starGlint.material.rotation=Math.sin(t*.25)*.12;starLight.intensity=starLit?6:0;
 dust.forEach((sp,i)=>{const a=t*.13+i*2.399,h=3+(i/22)*10,r=(13-h)*.28+1.2;sp.position.set(Math.cos(a)*r,h+Math.sin(t*.5+i)*.2,-1+Math.sin(a)*r);sp.material.opacity=(.08+.25*Math.pow(Math.max(0,Math.sin(t*.8+i)),8))*(night?1:.6);sp.visible=tree.p>.95});
 const sh=t-shakeAt;flurry.visible=sh>0&&sh<6;if(flurry.visible)flakes.forEach(({mesh,x,z,y,phase},i)=>{const p=sh/6,a=phase+sh*(.8+i%4*.15);mesh.position.set(x+Math.cos(a)*(1-p)*4,y*(1-p)+Math.sin(sh*3+i)*.3,z+Math.sin(a)*(1-p)*4);mesh.rotation.set(sh+i,sh*.8,sh*.4);mesh.visible=p<.88||i%4===0});const kick=sh>0&&sh<2.5?Math.sin(sh*12)*Math.exp(-sh*1.8)*.07:0;for(const h of giftSites)h.pivot.rotation.z=kick;for(const h of evergreens)h.pivot.rotation.z=-kick*.6;
-const phase=Math.min(t,DURATION);if(!seeking)$('seek').value=phase;$('seek').style.setProperty('--progress',phase/DURATION*100+'%');$('time').value='0:'+String(Math.floor(phase)).padStart(2,'0');
-});
-const continuity=checkContinuity(t=>cameraPose(t),{duration:DURATION,fps:30,maxPosStep:2,maxDistStep:1.5});
-if(!continuity.ok)console.warn('Camera continuity',continuity.issues);
-H.setCameraController((t,dt,ctx)=>{
- const {camera,target,post,frame}=ctx;zoom+=(zoomGoal-zoom)*(1-Math.exp(-Math.max(dt,.001)*4));
- if(journey){const c=cameraPose(t,zoom*(frame.aspect<.9?1.3:1));target.set(...c.target);camera.position.set(...c.pos);camera.lookAt(target);post.focus.copy(target);post.o.focusBand=.40+c.pull*.17;post.o.maxBlur=14-c.pull*5;}
- else{for(let i=0;i<5;i++)cameraState[i]+=(cameraGoal[i]-cameraState[i])*(1-Math.exp(-Math.max(dt,.001)*2));const[x,y,z,dist,yaw]=cameraState,d=dist*zoom*(frame.aspect<.9?1.2:1),a=yaw*pi/180,pitch=48*pi/180;target.set(x,y,z);camera.position.set(x+Math.sin(a)*Math.cos(pitch)*d,y+Math.sin(pitch)*d,z+Math.cos(a)*Math.cos(pitch)*d);camera.lookAt(target);post.focus.copy(target)}
- if(giftCamera){if(!giftUI?.isOpen)giftCameraMix*=Math.exp(-Math.max(dt,.001)*3.4);camera.position.lerp(giftCamera.pos,giftCameraMix);target.lerp(giftCamera.target,giftCameraMix);camera.lookAt(target);post.focus.copy(target);if(giftCameraMix<.002)giftCamera=null}
- if(ctx.shadowAt.distanceTo(target)>4){ctx.shadowAt.copy(target);ctx.fitShadow(ctx.lights,target)}
-});
-// Each crease opens just ahead of the locomotive, at its nearest point on the railway.
-for(const h of H.hinges){const at=revealTime(h.x,h.z);H.cue(at,()=>H.fold(h,true,h.jit));}
-H.onRestart(()=>{giftUI?.reset();giftCamera=null;giftCameraMix=0;life.reset(H.target);wishAt=-100;shakeAt=-100;deliverAt=-100;activeUntil=-1;lightMix=1;});
-$('zoom-in').addEventListener('click',()=>{zoomGoal=Math.max(.55,zoomGoal/1.2);if(paused)setPaused(false)});
-$('zoom-out').addEventListener('click',()=>{zoomGoal=Math.min(1.65,zoomGoal*1.2);if(paused)setPaused(false)});
-H.renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();zoomGoal=Math.max(.55,Math.min(1.65,zoomGoal*Math.exp(e.deltaY*.001)));if(paused)setPaused(false);controlsWake()},{passive:false});
 
-giftUI=installGiftInteractions({H,gifts,isPaused:()=>paused,onOpen:()=>{giftCamera={pos:H.camera.position.clone(),target:H.target.clone()};giftCameraMix=1;resumePause=paused;if(paused&&!matchMedia('(prefers-reduced-motion: reduce)').matches)setPaused(false)},onClose:()=>{if(resumePause)setPaused(true);resumePause=false},onChime:()=>{if(musicOn)music.chime([72,76,79],{vel:.045,step:.09})}});
-document.getElementById('stage').setAttribute('aria-label',`Christmas world with ${gifts.entries.length} clickable presents`);
-window.addEventListener('resize',()=>{if(paused)requestAnimationFrame(()=>window.__papercraft.step(0))});
-H.start();H.mixMood('day',evening,1);document.body.dataset.ready='true';$('loading').classList.add('done');if(new URLSearchParams(location.search).has('capture'))document.body.classList.add('capture');controlsWake();
-$('save').addEventListener('click',async()=>{document.body.classList.add('busy');try{window.__papercraft.step(0);const out=document.createElement('canvas');out.width=1600;out.height=900;const ctx=out.getContext('2d'),src=H.renderer.domElement,a=src.width/src.height,d=16/9;let sx=0,sy=0,sw=src.width,sh=src.height;if(a>d){sw=sh*d;sx=(src.width-sw)/2}else{sh=sw/d;sy=(src.height-sh)/2}ctx.drawImage(src,sx,sy,sw,sh,0,0,1600,900);const blob=await new Promise(r=>out.toBlob(r,'image/png'));if(!blob)throw new Error('Frame export unavailable');const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`christmas-${mode}.png`;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);$('status').textContent='Frame saved'}catch(e){$('status').textContent='Could not save this frame';console.error(e)}finally{document.body.classList.remove('busy');if(!paused)window.__papercraft.resume()}});
-window.__christmas={get mode(){return mode},select:showScene,evening:setNight,pause:setPaused,duration:DURATION,continuity,worldPieces:H.hinges.length,giftCount:gifts.entries.length};
-const params=new URLSearchParams(location.search),review=params.get('review');
-if(review){journey=true;window.__papercraft.restart();const at=Number(review);window.__papercraft.step(Number.isFinite(at)?at:review==='midrise'?1.6:40);setPaused(true)}
-if(params.has('record')&&['localhost','127.0.0.1'].includes(location.hostname)){const {installRecorder}=await import('/record-ui.js');installRecorder({H,duration:DURATION,before:()=>{journey=true;zoom=zoomGoal=1;night=true;music.stop();setPaused(true)},continuity});}
-if(matchMedia('(prefers-reduced-motion: reduce)').matches&&!params.has('record')){window.__papercraft.step(40);setPaused(true)}
+});
+// The whole landscape opens immediately, with a short wave of physical folds.
+for(const h of H.hinges)H.cue(.12+Math.hypot(h.x,h.z+8)*.009,()=>H.fold(h,true,h.jit));
+giftUI=installGiftInteractions({H,gifts,isPaused:()=>reduced,onOpen:()=>{},onClose:()=>{}});
+installWorldControls({H,isReading:()=>giftUI.isOpen,reduced});
+document.getElementById('stage').setAttribute('aria-label',`Live 3D Christmas world with ${gifts.entries.length} clickable presents. Drag to explore, scroll or pinch to zoom.`);
+window.addEventListener('resize',()=>{if(reduced)requestAnimationFrame(()=>window.__papercraft.step(0))});
+H.start();H.mixMood('day',evening,1);
+if(reduced){window.__papercraft.step(3);gifts.update(3,0,-1,-1,true)}
+document.body.dataset.ready='true';$('loading').classList.add('done');
+const params=new URLSearchParams(location.search),wishId=params.get('wish');
+if(wishId!==null&&/^\d+$/.test(wishId)&&Number(wishId)<gifts.entries.length){window.__papercraft.step(3);if(!reduced)window.__papercraft.resume();giftUI.select(Number(wishId),true)}
+window.__christmas={worldPieces:H.hinges.length,giftCount:gifts.entries.length,interactive:true};
 }
